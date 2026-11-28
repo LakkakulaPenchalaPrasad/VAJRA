@@ -4,8 +4,6 @@
 > **Authors:**  
 > • P SIVA RAMA KRISHNA (`99230040908`)  
 > • L PENCHALA PRASAD (`99230040982`)  
-> • N BALA SAI PRAKASH (`99230040989`)  
-
 ---
 
 ## 🛡️ Project Overview
