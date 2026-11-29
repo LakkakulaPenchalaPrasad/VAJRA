@@ -1,5 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey, JSON
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -16,19 +17,19 @@ class Finding(Base):
     severity = Column(String(50), nullable=False) # "critical", "high", "medium", "low", "info"
     description = Column(Text, nullable=False)
     
-    # Concrete Evidence
-    evidence = Column(JSON, nullable=True) # e.g. {"header": "Strict-Transport-Security", "observed_value": None, ...}
+    # Concrete Evidence (generic JSON for SQLite with JSONB variant on PostgreSQL)
+    evidence = Column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     
     # AI Explanation & Fix Guidance
     ai_explanation = Column(Text, nullable=True)
     ai_impact = Column(Text, nullable=True)
     ai_remediation_guide = Column(Text, nullable=True)
-    ai_remediation_snippets = Column(JSON, nullable=True) # {"nginx": "...", "apache": "...", "express": "..."}
+    ai_remediation_snippets = Column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     
     # Re-scan & Verification Status
     verification_status = Column(String(50), default="unverified") # "unverified", "verified_fixed", "still_present"
-    verified_at = Column(DateTime, nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
     
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     scan = relationship("Scan", back_populates="findings")

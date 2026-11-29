@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, DateTime, Float
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -20,6 +20,6 @@ class Scan(Base):
     low_count = Column(Integer, default=0)
     info_count = Column(Integer, default=0)
     
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
 
-    findings = relationship("Finding", back_populates="scan", cascade="all, delete-orphan")
+    findings = relationship("Finding", back_populates="scan", cascade="all, delete-orphan", passive_deletes=True)
