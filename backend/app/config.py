@@ -8,8 +8,11 @@ class Settings(BaseSettings):
     PORT: int = 8000
     HOST: str = "127.0.0.1"
     
-    # SQLite async database
-    DATABASE_URL: str = "sqlite+aiosqlite:///./vajra.db"
+    # Database URL: defaults to PostgreSQL async format; supports SQLite fallback
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/vajra"
+    
+    # Optional dedicated test database URL
+    TEST_DATABASE_URL: str = ""
     
     # LLM API configuration
     GEMINI_API_KEY: str = ""
