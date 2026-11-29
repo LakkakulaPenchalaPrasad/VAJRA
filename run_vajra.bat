@@ -4,4 +4,7 @@ echo ========================================================
 echo          STARTING VAJRA APPLICATION SERVICES
 echo ========================================================
 powershell -ExecutionPolicy Bypass -File "%~dp0run_vajra.ps1"
-pause
+if %ERRORLEVEL% NEQ 0 (
+    echo Launcher encountered an error code %ERRORLEVEL%.
+    pause
+)
