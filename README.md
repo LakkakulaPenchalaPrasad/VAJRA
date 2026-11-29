@@ -117,6 +117,88 @@ isp_project/
 
 ---
 
+## 🗄️ Database Setup
+
+VAJRA supports both **PostgreSQL** (production & shared team collaboration) and **SQLite** (offline & local development) with zero code changes.
+
+### A. Local PostgreSQL via Docker Compose (Recommended for Teams)
+
+1. Start the PostgreSQL 16 container:
+   ```bash
+   docker compose up -d db
+   ```
+2. The database will automatically initialize on port `5432` with a persistent volume (`vajra_postgres_data`).
+3. Apply database migrations:
+   ```bash
+   cd backend
+   .\venv\Scripts\Activate.ps1
+   alembic upgrade head
+   ```
+
+### B. Shared Hosted PostgreSQL (Neon / Supabase)
+
+To connect all teammates to a shared cloud database:
+1. Create a PostgreSQL project on [Neon](https://neon.tech) or [Supabase](https://supabase.com).
+2. Copy your asyncpg connection string and ensure `ssl=require` (or `sslmode=require`) is appended:
+   ```env
+   DATABASE_URL=postgresql+asyncpg://<USER>:<PASSWORD>@<HOST>:5432/<DATABASE>?ssl=require
+   ```
+3. Paste this into your local `backend/.env` file.
+4. Run migrations to create or update tables on the shared database:
+   ```bash
+   cd backend
+   alembic upgrade head
+   ```
+
+### C. Switching Back to Local SQLite
+
+If Docker or PostgreSQL is not available, fall back to SQLite by setting `DATABASE_URL` in `backend/.env` (or via environment variable):
+```env
+DATABASE_URL=sqlite+aiosqlite:///./vajra.db
+```
+The application will automatically detect SQLite, apply WAL journal mode, and use SQLite dialect compatible schema.
+
+### D. How to Verify the Database Connection
+
+1. **Via Python / Backend Diagnostics:**
+   ```powershell
+   cd backend
+   .\venv\Scripts\python -c "import asyncio; from app.database import engine; from sqlalchemy import text; asyncio.run(engine.connect()); print('[+] Connection to database successful!')"
+   ```
+2. **Via Interactive API Docs:**
+   Launch the backend and visit `http://127.0.0.1:8000/docs`. The `/health` and `/api/history` endpoints verify live database connectivity.
+
+### E. Migrating Existing SQLite Data to PostgreSQL
+
+If you already have stored scans or verifications in `vajra.db` that you want to move to PostgreSQL:
+```powershell
+.\backend\venv\Scripts\python scripts/migrate_sqlite_to_postgres.py backend/vajra.db
+```
+This transfers all `DomainVerification`, `Scan`, and `Finding` rows and updates PostgreSQL serial sequence counters.
+
+---
+
+## 🛠️ Alembic Database Migrations
+
+Alembic manages all schema revisions asynchronously:
+```bash
+cd backend
+
+# Apply all pending migrations:
+alembic upgrade head
+
+# Roll back the latest migration:
+alembic downgrade -1
+
+# Generate a new migration after modifying models:
+alembic revision --autogenerate -m "describe_changes"
+
+# Check current revision status:
+alembic current
+```
+
+---
+
 ## 🚀 Quickstart Guide
 
 ### Option A: 1-Click Launch (Recommended for Windows)
