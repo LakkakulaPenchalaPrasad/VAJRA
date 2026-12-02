@@ -7,17 +7,26 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-is_sqlite = "sqlite" in settings.DATABASE_URL
+# Normalize DATABASE_URL so standard postgresql:// URIs always use asyncpg
+db_url = settings.DATABASE_URL.strip()
+if db_url.startswith("postgres://"):
+    db_url = "postgresql+asyncpg://" + db_url[len("postgres://"):]
+elif db_url.startswith("postgresql://"):
+    db_url = "postgresql+asyncpg://" + db_url[len("postgresql://"):]
+if "asyncpg" in db_url and "sslmode=require" in db_url:
+    db_url = db_url.replace("sslmode=require", "ssl=require")
+
+is_sqlite = "sqlite" in db_url
 
 if is_sqlite:
     engine = create_async_engine(
-        settings.DATABASE_URL,
+        db_url,
         echo=False,
         connect_args={"check_same_thread": False}
     )
 else:
     engine = create_async_engine(
-        settings.DATABASE_URL,
+        db_url,
         echo=False,
         pool_size=5,
         max_overflow=10,
@@ -48,8 +57,8 @@ def _run_alembic_upgrade():
     
     if os.path.exists(alembic_ini_path):
         alembic_cfg = Config(alembic_ini_path)
-        # Ensure database URL in config matches current settings
-        alembic_cfg.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+        # Ensure database URL in config matches current normalized URL
+        alembic_cfg.set_main_option("sqlalchemy.url", db_url)
         command.upgrade(alembic_cfg, "head")
         return True
     return False
