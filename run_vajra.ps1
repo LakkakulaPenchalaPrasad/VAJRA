@@ -10,6 +10,30 @@ Write-Host "==========================================================" -Foregro
 $RootPath = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location $RootPath
 
+# Ensure backend venv, .env, and frontend node_modules exist
+$VenvPython = Join-Path $RootPath "backend\venv\Scripts\python.exe"
+if (-not (Test-Path $VenvPython)) {
+    Write-Host "`n[*] Creating Python virtual environment in backend\venv..." -ForegroundColor Yellow
+    python -m venv "$RootPath\backend\venv"
+    Write-Host "[*] Installing Python dependencies..." -ForegroundColor Yellow
+    & $VenvPython -m pip install -r "$RootPath\backend\requirements.txt"
+}
+
+$EnvFile = Join-Path $RootPath "backend\.env"
+$EnvExample = Join-Path $RootPath "backend\.env.example"
+if (-not (Test-Path $EnvFile) -and (Test-Path $EnvExample)) {
+    Write-Host "[*] Creating backend\.env from .env.example..." -ForegroundColor Yellow
+    Copy-Item $EnvExample $EnvFile
+}
+
+$NodeModules = Join-Path $RootPath "frontend\node_modules"
+if (-not (Test-Path $NodeModules)) {
+    Write-Host "`n[*] Installing frontend npm dependencies..." -ForegroundColor Yellow
+    Push-Location "$RootPath\frontend"
+    npm install
+    Pop-Location
+}
+
 $DockerInstalled = $null -ne (Get-Command docker -ErrorAction SilentlyContinue)
 $DockerRunning = $false
 
@@ -48,7 +72,9 @@ if ($DockerRunning) {
     }
 
     Write-Host "[*] Running database migrations (alembic upgrade head)..." -ForegroundColor Yellow
-    & "$RootPath\backend\venv\Scripts\python.exe" -m alembic -c "$RootPath\backend\alembic.ini" upgrade head
+    Push-Location "$RootPath\backend"
+    & $VenvPython -m alembic -c "$RootPath\backend\alembic.ini" upgrade head
+    Pop-Location
 } else {
     Write-Host "`n[!] Notice: Docker is not installed or the Docker daemon is not running." -ForegroundColor Yellow
     Write-Host "[!] Falling back automatically to local SQLite (DATABASE_URL=sqlite+aiosqlite:///./vajra.db)..." -ForegroundColor Cyan
@@ -56,7 +82,9 @@ if ($DockerRunning) {
     $env:DATABASE_URL = $BackendDbUrl
 
     Write-Host "[*] Running database migrations for SQLite (alembic upgrade head)..." -ForegroundColor Yellow
-    & "$RootPath\backend\venv\Scripts\python.exe" -m alembic -c "$RootPath\backend\alembic.ini" upgrade head
+    Push-Location "$RootPath\backend"
+    & $VenvPython -m alembic -c "$RootPath\backend\alembic.ini" upgrade head
+    Pop-Location
 }
 
 # 2. Start FastAPI Backend Server

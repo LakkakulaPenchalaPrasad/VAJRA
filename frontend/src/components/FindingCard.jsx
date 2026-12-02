@@ -23,10 +23,16 @@ export const FindingCard = ({ finding, onStatusUpdated }) => {
   const [verifying, setVerifying] = useState(false);
   const [verificationFeedback, setVerificationFeedback] = useState(null);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const isFixed = finding.verification_status === 'verified_fixed';
-  const snippets = finding.ai_remediation_snippets || {};
-  const snippetKeys = Object.keys(snippets);
+  const allSnippets = finding.ai_remediation_snippets || {};
+  const snippetKeys = Object.keys(allSnippets).filter((k) => k !== 'AI Agent Prompt');
+  const snippets = allSnippets;
+
+  const agentPrompt =
+    allSnippets['AI Agent Prompt'] ||
+    `Fix the following web security issue detected by VAJRA:\n- Issue: ${finding.title} (rule: ${finding.rule_id}, severity: ${finding.severity})\n- Problem Summary: ${finding.ai_explanation || finding.description}\n- Fix Guidance: ${finding.ai_remediation_guide || 'Apply industry best-practice configuration.'}\n- Observed Evidence: ${JSON.stringify(finding.evidence || {})}\n\nPlease inspect my project configuration/codebase, apply the minimal secure fix, and explain what you changed.`;
 
   const handleVerifyFix = async () => {
     setVerifying(true);
@@ -51,6 +57,12 @@ export const FindingCard = ({ finding, onStatusUpdated }) => {
     navigator.clipboard.writeText(code);
     setCopiedSnippet(true);
     setTimeout(() => setCopiedSnippet(false), 2000);
+  };
+
+  const copyPrompt = () => {
+    navigator.clipboard.writeText(agentPrompt);
+    setCopiedPrompt(true);
+    setTimeout(() => setCopiedPrompt(false), 2000);
   };
 
   return (
@@ -154,18 +166,18 @@ export const FindingCard = ({ finding, onStatusUpdated }) => {
           <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-blue-400">
               <Sparkles className="w-4 h-4 text-cyan-400" />
-              <span>AI ROOT CAUSE & IMPACT ANALYSIS</span>
+              <span>PLAIN-ENGLISH EXPLANATION &amp; IMPACT</span>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1">
-                <span className="text-slate-400 font-semibold">Root Cause:</span>
+                <span className="text-slate-400 font-semibold">What This Means:</span>
                 <p className="text-slate-200 leading-relaxed">
                   {finding.ai_explanation || finding.description}
                 </p>
               </div>
               <div className="space-y-1">
-                <span className="text-rose-400 font-semibold">Security Impact:</span>
+                <span className="text-rose-400 font-semibold">What Could Go Wrong:</span>
                 <p className="text-slate-300 leading-relaxed">
                   {finding.ai_impact || 'Exposes application to passive interception or exploitation.'}
                 </p>
@@ -174,10 +186,40 @@ export const FindingCard = ({ finding, onStatusUpdated }) => {
 
             {finding.ai_remediation_guide && (
               <div className="pt-2 border-t border-slate-800/80 text-xs text-slate-300">
-                <span className="font-semibold text-emerald-400">Fix Guidance: </span>
+                <span className="font-semibold text-emerald-400">How to Fix It: </span>
                 {finding.ai_remediation_guide}
               </div>
             )}
+          </div>
+
+          {/* Ready-to-Copy Prompt for Another AI Agent */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                <Terminal className="w-4 h-4 text-cyan-400" />
+                PROMPT FOR ANOTHER AI AGENT (CURSOR / CHATGPT / CLAUDE / COPILOT)
+              </span>
+              <button
+                type="button"
+                onClick={copyPrompt}
+                className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-[11px] font-semibold flex items-center gap-1.5 transition"
+              >
+                {copiedPrompt ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">Prompt Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Prompt</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <pre className="rounded-xl bg-slate-950 border border-cyan-900/50 p-4 font-mono text-xs text-cyan-100 whitespace-pre-wrap leading-relaxed">
+              {agentPrompt}
+            </pre>
           </div>
 
           {/* Remediation Code Snippets */}

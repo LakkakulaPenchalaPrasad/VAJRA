@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from typing import Dict, Any, Optional
@@ -205,7 +206,20 @@ class RemediationService:
         guide = matched_kb["guide"] if matched_kb else "Follow industry best practices (e.g., OWASP Web Security Testing Guide) to configure secure headers and certificates."
         snippets = matched_kb["snippets"] if matched_kb else {"General": "Configure security headers and verify flags using secure defaults."}
 
-        # 2. If Gemini API key is available, enhance with live LLM grounding
+        # 2. Build a ready-to-use prompt for another AI coding agent
+        default_agent_prompt = (
+            f"Fix the following web security issue detected by VAJRA:\n"
+            f"- Issue: {title} (rule: {rule_id}, severity: {severity})\n"
+            f"- Observed Evidence: {json.dumps(evidence)}\n"
+            f"- Problem Summary: {explanation}\n"
+            f"- Goal: {guide}\n"
+            f"Please inspect my project's web server / backend / framework configuration, "
+            f"apply the minimal secure fix, and explain the exact changes you made."
+        )
+        snippets = dict(snippets)
+        snippets.setdefault("AI Agent Prompt", default_agent_prompt)
+
+        # 3. If Gemini API key is available, enhance with live LLM grounding
         if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
             try:
                 from google import genai
@@ -214,7 +228,7 @@ class RemediationService:
                 client = genai.Client(api_key=settings.GEMINI_API_KEY)
                 
                 prompt = f"""
-You are VAJRA's Senior Application Security Engine. Explain the following observed web security vulnerability.
+You are VAJRA's Senior Application Security Engine. Explain the following observed web security vulnerability clearly so even a NON-TECHNICAL person (business owner or beginner) can easily understand what is wrong, why it matters, and how to fix it.
 STRICT GROUNDING REQUIREMENT:
 - Base your analysis ONLY on the provided rule_id, title, severity, and concrete raw evidence.
 - DO NOT invent, assume, or hallucinate vulnerabilities that are not supported by the evidence.
@@ -227,23 +241,25 @@ Raw Evidence: {json.dumps(evidence)}
 
 Return JSON with exact keys:
 {{
-    "explanation": "Clear, developer-friendly 2-sentence explanation of what is misconfigured and why.",
-    "impact": "1-2 sentences on realistic real-world risk or attack vector.",
-    "guide": "Concrete step-by-step developer remediation instructions.",
+    "explanation": "Clear 2-3 sentence explanation in simple, everyday language (use a brief real-world analogy if helpful) so a non-technical person understands what is wrong.",
+    "impact": "1-2 sentences in plain English explaining what could go wrong in the real world if this is ignored.",
+    "guide": "Clear, numbered or step-by-step instructions explaining how to fix it.",
     "snippets": {{
         "Nginx": "code snippet or null",
         "Apache": "code snippet or null",
         "Express": "code snippet or null",
-        "FastAPI": "code snippet or null"
+        "FastAPI": "code snippet or null",
+        "AI Agent Prompt": "A complete, ready-to-paste prompt that the user can give to another AI coding assistant (like Cursor, Claude, ChatGPT, or Copilot) to automatically inspect their repo and fix this exact issue."
     }}
 }}
 """
-                response = client.models.generate_content(
+                response = await asyncio.to_thread(
+                    client.models.generate_content,
                     model="gemini-2.5-flash",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json"
-                    )
+                    ),
                 )
                 if response.text:
                     parsed = json.loads(response.text)
@@ -251,8 +267,11 @@ Return JSON with exact keys:
                     impact = parsed.get("impact", impact)
                     guide = parsed.get("guide", guide)
                     if parsed.get("snippets") and isinstance(parsed["snippets"], dict):
-                        # Filter out nulls
-                        snippets = {k: v for k, v in parsed["snippets"].items() if v}
+                        # Filter out nulls and ensure AI Agent Prompt is always present
+                        cleaned = {k: v for k, v in parsed["snippets"].items() if v}
+                        if cleaned:
+                            snippets = cleaned
+                            snippets.setdefault("AI Agent Prompt", default_agent_prompt)
             except Exception as e:
                 logger.warning(f"Gemini API enrichment skipped or failed ({str(e)}), using grounded security KB.")
 
