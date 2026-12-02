@@ -18,6 +18,7 @@ import {
 import { api } from '../services/api';
 import { FindingCard } from './FindingCard';
 import { DomainVerifyModal } from './DomainVerifyModal';
+import { ScanHistorySkeleton, ScanResultsSkeleton } from './SkeletonLoaders';
 
 export const PersonalizedPanel = ({
   user,
@@ -36,6 +37,8 @@ export const PersonalizedPanel = ({
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [authorizedDomain, setAuthorizedDomain] = useState(null);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(null); // null | { type: 'single', id, url } | { type: 'all' }
 
   const displayName =
     user?.user_metadata?.full_name ||
@@ -104,26 +107,29 @@ export const PersonalizedPanel = ({
     }
   };
 
-  const handleDeleteScan = async (e, scanId) => {
+  const requestDeleteScan = (e, item) => {
     e.stopPropagation();
+    setDeleteConfirm({ type: 'single', id: item.id, url: item.target_url });
+  };
+
+  const confirmDeleteAction = async () => {
+    if (!deleteConfirm) return;
     try {
-      await api.deleteScan(scanId);
-      setHistory((prev) => prev.filter((item) => item.id !== scanId));
-      if (scanData?.id === scanId) {
+      if (deleteConfirm.type === 'single') {
+        await api.deleteScan(deleteConfirm.id);
+        setHistory((prev) => prev.filter((item) => item.id !== deleteConfirm.id));
+        if (scanData?.id === deleteConfirm.id) {
+          setScanData(null);
+        }
+      } else {
+        await api.purgeAllHistory();
+        setHistory([]);
         setScanData(null);
       }
     } catch {
       setScanError('Failed to delete scan record.');
-    }
-  };
-
-  const handlePurgeHistory = async () => {
-    try {
-      await api.purgeAllHistory();
-      setHistory([]);
-      setScanData(null);
-    } catch {
-      setScanError('Failed to purge scan history.');
+    } finally {
+      setDeleteConfirm(null);
     }
   };
 
@@ -168,16 +174,16 @@ export const PersonalizedPanel = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#FAFAFA] text-[#111827] flex flex-col">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="w-full px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#1D4ED8] flex items-center justify-center">
               <Shield className="w-4 h-4 text-white" />
             </div>
-            <span className="text-base font-bold tracking-tight text-slate-900">VAJRA X</span>
-            <span className="hidden sm:inline-block text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 font-medium border border-blue-100">
+            <span className="text-base font-bold tracking-tight text-[#111827]">VAJRA</span>
+            <span className="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium border border-slate-200">
               Personal Workspace
             </span>
           </div>
@@ -222,7 +228,7 @@ export const PersonalizedPanel = ({
 
             <button
               type="button"
-              onClick={onSignOut}
+              onClick={() => setShowSignOutConfirm(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -232,7 +238,7 @@ export const PersonalizedPanel = ({
         </div>
       </header>
 
-      <main className="flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 space-y-8">
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Welcome & Quick Stats */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
           <div className="space-y-1">
@@ -317,7 +323,7 @@ export const PersonalizedPanel = ({
               {history.length > 0 && (
                 <button
                   type="button"
-                  onClick={handlePurgeHistory}
+                  onClick={() => setDeleteConfirm({ type: 'all' })}
                   className="text-xs font-medium text-rose-600 hover:text-rose-700"
                 >
                   Clear All
@@ -326,7 +332,7 @@ export const PersonalizedPanel = ({
             </div>
 
             {loadingHistory ? (
-              <div className="py-8 text-center text-xs text-slate-400">Loading history...</div>
+              <ScanHistorySkeleton />
             ) : history.length === 0 ? (
               <div className="py-8 text-center space-y-1.5">
                 <p className="text-sm font-medium text-slate-700">No scans yet</p>
@@ -366,7 +372,7 @@ export const PersonalizedPanel = ({
                       </span>
                       <button
                         type="button"
-                        onClick={(e) => handleDeleteScan(e, item.id)}
+                        onClick={(e) => requestDeleteScan(e, item)}
                         title="Delete scan"
                         className="p-1 text-slate-400 hover:text-rose-600 rounded transition"
                       >
@@ -381,7 +387,9 @@ export const PersonalizedPanel = ({
 
           {/* Right: Active Scan Findings */}
           <section className="lg:col-span-8 space-y-5">
-            {!scanData ? (
+            {isScanning ? (
+              <ScanResultsSkeleton />
+            ) : !scanData ? (
               <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-3 shadow-xs">
                 <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto border border-blue-100">
                   <Shield className="w-6 h-6" />
@@ -503,6 +511,90 @@ export const PersonalizedPanel = ({
           setAuthorizedDomain(verifiedDomain);
         }}
       />
+
+      {/* Sign Out Confirmation Modal */}
+      {showSignOutConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-xl p-6 space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-slate-100 text-[#111827] shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#111827]">Sign out of VAJRA?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Are you sure you want to sign out of your personal workspace?
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSignOutConfirm(false)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
+              >
+                No, Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSignOutConfirm(false);
+                  onSignOut();
+                }}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition"
+              >
+                Yes, Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Scan Confirmation Modal (Soft-Delete Audit Notice) */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl p-6 space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-base font-bold text-[#111827]">
+                  {deleteConfirm.type === 'all'
+                    ? 'Clear all scan history?'
+                    : 'Are you sure you want to delete this scan?'}
+                </h3>
+                {deleteConfirm.type === 'single' && (
+                  <p className="text-xs font-mono text-slate-700 break-all">
+                    {deleteConfirm.url}
+                  </p>
+                )}
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  It will be removed from your history view, but retained with a{' '}
+                  <span className="font-semibold text-[#111827]">deleted</span> audit flag in the
+                  database so administrators can retrieve it if any violation occurs.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirm(null)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
+              >
+                No, Keep It
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteAction}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition"
+              >
+                Yes, Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -19,6 +19,8 @@ class ScanSummary(BaseModel):
     medium_count: int
     low_count: int
     info_count: int
+    is_deleted: bool = False
+    deleted_at: Optional[datetime] = None
     created_at: datetime
 
     class Config:

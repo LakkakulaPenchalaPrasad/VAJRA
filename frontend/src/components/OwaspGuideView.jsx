@@ -15,6 +15,7 @@ import {
   CookieDiagram,
   DdosDiagram,
   SqlInjectionDiagram,
+  ScanCheckDiagram,
 } from './GuideDiagrams';
 
 const DIAGRAM_MAP = {
@@ -47,14 +48,14 @@ export const OwaspGuideView = ({ onBack, backLabel = 'Back to Scanner' }) => {
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="w-full px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#1D4ED8] flex items-center justify-center">
               <Shield className="w-4 h-4 text-white" />
             </div>
-            <span className="text-base font-bold tracking-tight text-slate-900">VAJRA X</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 font-medium border border-blue-100">
+            <span className="text-base font-bold tracking-tight text-[#111827]">VAJRA</span>
+            <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium border border-slate-200">
               OWASP &amp; Security Guide
             </span>
           </div>
@@ -62,7 +63,7 @@ export const OwaspGuideView = ({ onBack, backLabel = 'Back to Scanner' }) => {
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 transition"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1D4ED8] hover:text-[#1E40AF] transition"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{backLabel}</span>
@@ -70,8 +71,8 @@ export const OwaspGuideView = ({ onBack, backLabel = 'Back to Scanner' }) => {
         </div>
       </header>
 
-      {/* Full-Width Editorial Documentation Layout */}
-      <div className="w-full px-4 sm:px-8 lg:px-12 py-10 flex flex-col lg:flex-row gap-10 items-start">
+      {/* Left-Anchored 3-Column Editorial Layout (GfG / TUF Style) */}
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-10 flex flex-col lg:flex-row gap-8 items-start">
         {/* Left Sticky Table of Contents */}
         <aside className="w-full lg:w-72 shrink-0 lg:sticky lg:top-24 border-b lg:border-b-0 lg:border-r border-slate-200 pb-6 lg:pb-0 lg:pr-6 space-y-6">
           <div className="space-y-1">
@@ -132,7 +133,7 @@ export const OwaspGuideView = ({ onBack, backLabel = 'Back to Scanner' }) => {
         </aside>
 
         {/* Main Full-Width Reading Article */}
-        <article className="flex-1 min-w-0 max-w-5xl space-y-16">
+        <article className="flex-1 min-w-0 space-y-16">
           {/* Overview Section */}
           <section id="overview" className="scroll-mt-24 space-y-5 border-b border-slate-200 pb-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-xs font-medium">
@@ -201,6 +202,8 @@ export const OwaspGuideView = ({ onBack, backLabel = 'Back to Scanner' }) => {
                           {item.severity} Priority
                         </span>
                       </div>
+
+                      <ScanCheckDiagram checkId={item.id} />
 
                       <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
                         <p>
@@ -301,6 +304,72 @@ export const OwaspGuideView = ({ onBack, backLabel = 'Back to Scanner' }) => {
             </div>
           </section>
         </article>
+
+        {/* Slim Right Rail (TUF / GfG / W3Schools Sponsored Links) */}
+        <aside className="hidden xl:flex w-64 shrink-0 flex-col gap-5 sticky top-24 pr-1">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span>Sponsored</span>
+              <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">
+                Ad
+              </span>
+            </div>
+            <h4 className="text-sm font-bold text-[#111827]">takeUforward (TUF)</h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              DSA, System Design, and Core CS prep for engineering interviews.
+            </p>
+            <a
+              href="https://takeuforward.org/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs font-semibold text-[#1D4ED8] hover:underline"
+            >
+              Visit takeuforward.org →
+            </a>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span>Sponsored</span>
+              <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">
+                Ad
+              </span>
+            </div>
+            <h4 className="text-sm font-bold text-[#111827]">GeeksforGeeks Security</h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Secure programming and cyber security articles for developers.
+            </p>
+            <a
+              href="https://www.geeksforgeeks.org/cyber-security-tutorial/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs font-semibold text-[#1D4ED8] hover:underline"
+            >
+              Explore GeeksforGeeks →
+            </a>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span>Sponsored</span>
+              <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">
+                Ad
+              </span>
+            </div>
+            <h4 className="text-sm font-bold text-[#111827]">W3Schools Cyber Security</h4>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Interactive web security, HTTP, and safe coding tutorials.
+            </p>
+            <a
+              href="https://www.w3schools.com/cybersecurity/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs font-semibold text-[#1D4ED8] hover:underline"
+            >
+              Learn on W3Schools →
+            </a>
+          </div>
+        </aside>
       </div>
     </div>
   );

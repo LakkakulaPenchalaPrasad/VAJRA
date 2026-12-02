@@ -15,11 +15,14 @@ export const AuthPage = ({
   initialMode = 'login',
   onBack,
   onAuthSuccess,
+  onOpenLegal,
 }) => {
-  const [mode, setMode] = useState(initialMode); // 'login' | 'signup'
+  const [mode, setMode] = useState(initialMode); // 'login' | 'signup' | 'forgot' | 'reset'
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [infoMessage, setInfoMessage] = useState(null);
@@ -27,6 +30,11 @@ export const AuthPage = ({
   const handleOAuth = async (provider) => {
     setError(null);
     setInfoMessage(null);
+
+    if (mode === 'signup' && !acceptedTerms) {
+      setError('Please accept the Privacy Policy and Terms & Conditions to create an account.');
+      return;
+    }
 
     if (!isSupabaseConfigured || !supabase) {
       setError(
@@ -60,6 +68,11 @@ export const AuthPage = ({
       return;
     }
 
+    if (mode === 'signup' && !acceptedTerms) {
+      setError('Please accept the Privacy Policy and Terms & Conditions to create an account.');
+      return;
+    }
+
     if (!isSupabaseConfigured || !supabase) {
       setError(
         'Supabase keys are missing in frontend/.env. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, or click "Continue with Demo Account" below.'
@@ -79,7 +92,23 @@ export const AuthPage = ({
             },
           },
         });
-        if (signUpError) throw signUpError;
+        if (signUpError) {
+          if (signUpError.message?.toLowerCase().includes('already registered')) {
+            throw new Error(
+              'An account with this email already exists. Please sign in or use Forgot Password.'
+            );
+          }
+          throw signUpError;
+        }
+
+        // Supabase returns empty identities array when email is already registered (with confirm email on)
+        if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setError(
+            'An account with this email already exists. Please sign in or use Forgot Password.'
+          );
+          setMode('login');
+          return;
+        }
 
         if (data.session && data.user) {
           onAuthSuccess(data.user);
@@ -106,6 +135,81 @@ export const AuthPage = ({
     }
   };
 
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMessage(null);
+
+    if (!email.trim()) {
+      setError('Please enter your registered email address.');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not configured in frontend/.env.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Check if email exists via Supabase RPC (if installed)
+      const { data: emailExists, error: rpcError } = await supabase.rpc('check_email_exists', {
+        user_email: email.trim(),
+      });
+      if (!rpcError && emailExists === false) {
+        setError('No account found with this email address. Please sign up first.');
+        setLoading(false);
+        return;
+      }
+
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      });
+      if (resetError) throw resetError;
+      setInfoMessage(
+        'Password reset link sent! Check your email inbox and click the link to set a new password.'
+      );
+    } catch (err) {
+      setError(err.message || 'Failed to send password reset email.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMessage(null);
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Supabase is not configured in frontend/.env.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data, error: updateError } = await supabase.auth.updateUser({
+        password,
+      });
+      if (updateError) throw updateError;
+      setInfoMessage('Password updated successfully! Opening your workspace...');
+      if (data?.user) {
+        setTimeout(() => onAuthSuccess(data.user), 800);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to update password.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleDemoLogin = () => {
     onAuthSuccess({
       id: 'demo-user',
@@ -119,15 +223,15 @@ export const AuthPage = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#FAFAFA] text-[#111827] flex flex-col">
       {/* Top Bar */}
-      <header className="w-full bg-white border-b border-slate-100">
-        <div className="w-full px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
+      <header className="w-full bg-white border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-6 sm:px-10 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#1D4ED8] flex items-center justify-center">
               <Shield className="w-4 h-4 text-white" />
             </div>
-            <span className="text-base font-bold tracking-tight text-slate-900">VAJRA X</span>
+            <span className="text-base font-bold tracking-tight text-[#111827]">VAJRA</span>
           </div>
 
           <button
@@ -147,14 +251,131 @@ export const AuthPage = ({
           {/* Header */}
           <div className="text-center space-y-1.5">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              {mode === 'login' ? 'Sign in to VAJRA X' : 'Create your account'}
+              {mode === 'login'
+                ? 'Sign in to VAJRA'
+                : mode === 'signup'
+                  ? 'Create your account'
+                  : mode === 'forgot'
+                    ? 'Reset your password'
+                    : 'Set a new password'}
             </h1>
             <p className="text-sm text-slate-500">
               {mode === 'login'
                 ? 'Access your personal security scanner & scan history.'
-                : 'Start running safe security checks and tracking fixes.'}
+                : mode === 'signup'
+                  ? 'Start running safe security checks and tracking fixes.'
+                  : mode === 'forgot'
+                    ? 'Enter your email and we will send you a password reset link.'
+                    : 'Enter and confirm your new password below.'}
             </p>
           </div>
+
+          {mode === 'forgot' ? (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">Email Address</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+
+              {error && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+              {infoMessage && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{infoMessage}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Send Reset Link</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setError(null);
+                  setInfoMessage(null);
+                }}
+                className="w-full text-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition"
+              >
+                Back to Sign In
+              </button>
+            </form>
+          ) : mode === 'reset' ? (
+            <form onSubmit={handleUpdatePassword} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">New Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Confirm New Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+
+              {error && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+              {infoMessage && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{infoMessage}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition shadow-sm disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Update Password</span>
+              </button>
+            </form>
+          ) : (
+            <>
 
           {/* Mode Tabs */}
           <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
@@ -280,7 +501,55 @@ export const AuthPage = ({
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
+              {mode === 'login' && (
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setError(null);
+                      setInfoMessage(null);
+                    }}
+                    className="text-xs font-semibold text-[#1D4ED8] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
             </div>
+
+            {mode === 'signup' && (
+              <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer select-none pt-1">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => {
+                    setAcceptedTerms(e.target.checked);
+                    if (error) setError(null);
+                  }}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8] shrink-0"
+                />
+                <span className="leading-relaxed">
+                  I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal && onOpenLegal('privacy')}
+                    className="font-semibold text-[#1D4ED8] hover:underline"
+                  >
+                    Privacy Policy
+                  </button>{' '}
+                  and{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal && onOpenLegal('terms')}
+                    className="font-semibold text-[#1D4ED8] hover:underline"
+                  >
+                    Terms &amp; Conditions
+                  </button>{' '}
+                  (Indian IT Act, 2000 &amp; DPDP Act, 2023).
+                </span>
+              </label>
+            )}
 
             {error && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
@@ -321,6 +590,8 @@ export const AuthPage = ({
                 Continue with Demo Account
               </button>
             </div>
+          )}
+            </>
           )}
         </div>
       </main>

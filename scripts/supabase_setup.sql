@@ -101,8 +101,12 @@ create table if not exists public.scans (
   medium_count integer default 0,
   low_count integer default 0,
   info_count integer default 0,
+  is_deleted boolean not null default false,
+  deleted_at timestamptz,
   created_at timestamptz default now()
 );
+
+create index if not exists ix_scans_is_deleted on public.scans(is_deleted);
 
 create index if not exists ix_scans_user_id on public.scans(user_id);
 create index if not exists ix_scans_domain on public.scans(domain);
@@ -156,3 +160,16 @@ create policy "Users manage findings for own scans"
       where s.id = findings.scan_id and s.user_id = auth.uid()
     )
   );
+
+-- 5. Helper RPC to verify if an email is registered (for Forgot Password validation)
+create or replace function public.check_email_exists(user_email text)
+returns boolean
+language sql
+security definer set search_path = auth, public
+as $$
+  select exists (
+    select 1 from auth.users where lower(email) = lower(user_email)
+  );
+$$;
+
+grant execute on function public.check_email_exists(text) to anon, authenticated;
