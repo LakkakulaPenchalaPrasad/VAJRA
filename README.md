@@ -1,264 +1,176 @@
-# VAJRA: AI-Powered Web Security Scanner
+# VAJRA — Safe Web Security Scanner & Learning Platform
 
-> **Industry Specialization Project (2026 – 2027 ODD SEMESTER)**  
-> **Authors:**  
-> • P SIVA RAMA KRISHNA (`99230040908`)  
-> • L PENCHALA PRASAD (`99230040982`)  
----
+**Live Application:** [https://vajra-blush.vercel.app/](https://vajra-blush.vercel.app/)
 
-## 🛡️ Project Overview
-
-**VAJRA** bridges the gap between vulnerability detection and developer-friendly remediation through an end-to-end, four-stage workflow: **Scan $\rightarrow$ Understand $\rightarrow$ Fix $\rightarrow$ Verify**.
-
-Existing web scanners (such as Nikto, Burp Suite, or OWASP ZAP) produce voluminous vulnerability reports that are difficult for developers to interpret, lack contextual code fixes, and require context switching across security manuals. **VAJRA** solves this by:
-1. **Safe & Authorized Scanning**: Requiring domain ownership verification (HTML `<meta>` tag, `/.well-known/` challenge file, or DNS `TXT` record) before allowing scans.
-2. **Non-Destructive Passive Auditing**: Safely testing TLS configurations, HTTP security headers, cookie attributes, and observable information leaks without active exploitation, fuzzing, or DDoS.
-3. **Concrete Evidence Capture**: Recording exact raw headers, cookies, and TLS certificate metadata as incontrovertible proof for every finding.
-4. **AI-Powered Grounded Remediation**: Leveraging LLM grounding and an application security knowledge base to explain the root cause and real-world impact, providing copy-pasteable configuration snippets (Nginx, Apache, Express.js, FastAPI, Django).
-5. **Instant Re-Scan & Verification ("Verify Fix")**: Allowing developers to re-test single issues on demand with one click to confirm when fixes are active and dynamically update security health scores.
-6. **Privacy by Default & Data Control**: Including a scan history dashboard with 1-click permanent deletion of stored records.
+> **Industry Specialization Project (2026 – 2027)**  
+> **Authors & Rights Reserved:** L. Penchala Prasad • P. Siva Rama Krishna • N. Bala Sai Prakash
 
 ---
 
-## 🏛️ System Architecture
+## What is VAJRA? (In Plain English)
 
-```
-+-----------------------------------------------------------------------------------------+
-|                                    VAJRA Frontend                                       |
-|                  React 18 + Vite + Tailwind CSS + Lucide Icons                          |
-|  [ Target Input ] -> [ Domain Verification Modal ] -> [ Scan Dashboard ] -> [ History ]|
-+--------------------------------------------+--------------------------------------------+
-                                             | REST JSON (Axios)
-                                             v
-+-----------------------------------------------------------------------------------------+
-|                                 FastAPI Backend Server                                  |
-|                                                                                         |
-|  1. Domain Authorization Engine                                                         |
-|     - HTML Meta Tag: <meta name="vajra-verification" content="...">                    |
-|     - Well-Known File: https://<domain>/.well-known/vajra-challenge.txt                 |
-|     - DNS TXT Record: _vajra-challenge.<domain>                                         |
-|                                                                                         |
-|  2. Non-Destructive Scanner Modules                                                     |
-|     - TLS/SSL: Expiry, validity, protocol versions (TLS 1.2/1.3), HTTP->HTTPS redirects |
-|     - Security Headers: HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer   |
-|     - Cookie Security: Secure, HttpOnly, SameSite attributes                            |
-|     - Observable Indicators: Server banner leaks, X-Powered-By, RFC 9116 security.txt  |
-|                                                                                         |
-|  3. Evidence Extractor & AI Remediation Engine                                          |
-|     - Strict Pydantic Grounding (Gemini API + Deterministic AppSec Knowledge Base)      |
-|     - Multi-framework code snippets (Nginx, Apache, Express.js, FastAPI, Django)       |
-|                                                                                         |
-|  4. Fix Verification Engine & History Controller                                        |
-|     - Targeted single-finding re-scan endpoint ("Verify Fix")                           |
-|     - One-click GDPR-compliant scan history purge                                      |
-+--------------------------------------------+--------------------------------------------+
-                                             |
-                               +-------------+-------------+
-                               |                           |
-                               v                           v
-                      [ SQLite Database ]         [ Gemini / LLM API ]
-                     (Scans, Audits, Evidence)   (Strict Grounded Prompts)
-```
+Imagine walking around the outside of a house with a checklist to see if the front door has a deadbolt, if the windows are shut, and if the alarm sticker is visible—**without ever trying to break in**.
+
+**VAJRA** does the exact same thing for websites. It is a **safe, look-only ("passive") web security scanner** built so that both developers and non-technical website owners can:
+
+1. **Scan** — Safely check a website’s public security settings using **26 non-destructive checks**.
+2. **Understand** — Read plain-English explanations (with everyday analogies) of what is wrong and why it matters.
+3. **Fix** — Get step-by-step instructions, configuration snippets, and a **ready-to-copy AI Agent Prompt** to paste into ChatGPT, Claude, Cursor, or Copilot to fix the issue automatically.
+4. **Verify** — Re-test any single issue with one click (**Verify Fix**) after deploying changes and watch your **0–100 Security Health Score** update in real time.
 
 ---
 
-## 📂 Directory Structure
+## Live Demo & Key Features
+
+- **Live Web App:** [https://vajra-blush.vercel.app/](https://vajra-blush.vercel.app/)
+- **Static Landing Page & Interactive OWASP Guide:**
+  - Learn how all **26 passive checks** work with visual before/after diagrams and real-life examples.
+  - Understand **7 major attacks beyond URL-only scanning** (such as **DDoS**, **SQL Injection**, **XSS**, **Brute Force**, **CSRF**, **Broken Access Control / IDOR**, and **Phishing**) and why ethical scanners never run destructive attacks on live sites.
+- **Secure Accounts via Supabase Auth:**
+  - Sign up and sign in with **Google**, **GitHub**, or **Email & Password** (with duplicate-email protection, **Forgot Password** email recovery, and mandatory **Privacy Policy & Terms** consent).
+- **Personal Security Workspace:**
+  - Mandatory **Domain Ownership Verification** (HTML `<meta>` tag, `/.well-known/vajra-challenge.txt`, or DNS `TXT` record) before scanning any public domain.
+  - **AI-Grounded Reports (Google Gemini + Deterministic Security KB):** Plain-English impact analysis, framework snippets, and a 1-click **Copy Prompt for Another AI Agent** button.
+  - **Audit-Safe Scan History:** Users can remove scans from their personal view while the database retains a soft-delete audit flag (`is_deleted`, `deleted_at`) for administrative review if any policy violation occurs.
+- **Indian IT Rules & Privacy Compliance:**
+  - Dedicated **Privacy Policy** and **Terms & Conditions** pages aligned with the **Information Technology Act, 2000** (Sections 43, 43A, 66), **IT Rules 2011 & 2021**, and the **DPDP Act, 2023**.
+
+---
+
+## What VAJRA Checks (26 Passive Checks in 4 Areas)
+
+| Area | Checks | What It Means in Everyday Terms |
+| :--- | :---: | :--- |
+| **1. Encryption & Certificates (TLS / SSL)** | **6** | Checks if the site uses locked `https://`, redirects `http://` visitors automatically, has a valid (non-expired, trusted) digital certificate, and uses modern TLS 1.2 / 1.3. |
+| **2. Browser Security Rules (HTTP Headers)** | **11** | Checks if the website sends safety rules to your browser (`HSTS`, `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) to block clickjacking and script injection. |
+| **3. Cookie & Session Safety** | **4** | Checks if login cookies have `Secure`, `HttpOnly`, and `SameSite` flags so attackers cannot intercept or steal user sessions. |
+| **4. Information Leaks & Clues** | **5** | Checks if the server accidentally reveals exact software versions (`Server`, `X-Powered-By`, fingerprint headers), loads insecure `http://` assets inside an `https://` page, or lacks a `security.txt` contact file. |
+
+### How the 0–100 Security Health Score Works
+Every scan starts at **100 points**, and points are deducted per finding:
+- **Critical:** `-25` points
+- **High:** `-15` points
+- **Medium:** `-8` points
+- **Low:** `-3` points
+- **Info:** `0` points *(informational notices, such as confirming TLS 1.3 is active)*
+
+---
+
+## System Architecture & Tech Stack
 
 ```
-isp_project/
++-------------------------------------------------------------------------+
+|                   Frontend (Vercel — React + Vite)                      |
+|   Landing Page • OWASP Visual Guide • Legal Pages • Personal Workspace  |
+|   Auth: Supabase (Google OAuth, GitHub OAuth, Email/Password, Recovery) |
++------------------------------------+------------------------------------+
+                                     | REST API (Axios / JSON)
+                                     v
++-------------------------------------------------------------------------+
+|                    Backend (Render — Python FastAPI)                    |
+|   Domain Verification Engine • 4 Concurrent Passive Scanner Modules     |
+|   Gemini AI Remediation + Knowledge Base • Fix Verifier • Audit History |
++------------------------------------+------------------------------------+
+                                     | SQLAlchemy Async + Alembic
+                                     v
++-------------------------------------------------------------------------+
+|         Database (Supabase PostgreSQL / Local SQLite Fallback)          |
++-------------------------------------------------------------------------+
+```
+
+- **Frontend:** React 18, Vite, Tailwind CSS, Lucide Icons, `@supabase/supabase-js`, Axios
+- **Backend:** Python 3.10+, FastAPI, Uvicorn, SQLAlchemy (Async), Alembic, HTTPX, DNSPython, Cryptography, Google GenAI SDK (`google-genai`)
+- **Database & Auth:** Supabase (PostgreSQL + OAuth + RLS) with automatic SQLite fallback (`aiosqlite`) for offline local development
+
+---
+
+## Project Structure
+
+```
+VAJRA/
 ├── backend/
+│   ├── alembic/                     # Database migrations (initial schema + soft-delete audit)
 │   ├── app/
-│   │   ├── main.py                  # FastAPI application entrypoint & middleware
-│   │   ├── config.py                # App configuration, settings, environment
-│   │   ├── database.py              # SQLite async engine and session factory
-│   │   ├── models/                  # SQLAlchemy ORM models (Scan, Finding, DomainVerification)
-│   │   ├── schemas/                 # Pydantic v2 schemas for requests & responses
-│   │   ├── scanners/                # Passive non-destructive scanner modules
-│   │   │   ├── base.py              # Base abstract scanner
-│   │   │   ├── tls_scanner.py       # TLS/SSL, certificate expiry, HTTPS redirects
-│   │   │   ├── headers_scanner.py   # HSTS, CSP, XFO, XCTO, Referrer-Policy
-│   │   │   ├── cookies_scanner.py   # Secure, HttpOnly, SameSite attributes
-│   │   │   └── indicators.py        # Server banners, X-Powered-By, security.txt
-│   │   ├── services/
-│   │   │   ├── verification.py      # Meta tag, .well-known, and DNS TXT verification
-│   │   │   ├── scanner_orchestrator.py # Concurrent async scanner execution & scoring
-│   │   │   ├── ai_remediation.py    # Grounded AI explanation & multi-framework snippets
-│   │   │   └── fix_verifier.py      # Re-test specific finding ("Verify Fix")
-│   │   └── api/
-│   │       ├── routes_verify.py     # Domain verification endpoints
-│   │       ├── routes_scan.py       # Scan execution & "Verify Fix" endpoints
-│   │       └── routes_history.py    # Scan history & privacy purge endpoints
-│   ├── tests/
-│   │   ├── test_phase1.py           # Core scanner & domain verification test suite
-│   │   └── test_phase2_3.py         # AI remediation, verify fix & history test suite
-│   ├── requirements.txt             # Python dependencies
-│   └── .env.example                 # Environment configuration template
-│
+│   │   ├── api/                     # FastAPI routes (verify, scan, history & admin audit)
+│   │   ├── models/                  # SQLAlchemy ORM models (DomainVerification, Scan, Finding)
+│   │   ├── scanners/                # 4 passive scanners (tls, headers, cookies, indicators)
+│   │   ├── schemas/                 # Pydantic v2 request/response schemas
+│   │   ├── services/                # Verification, orchestrator, AI remediation, fix verifier
+│   │   ├── config.py                # Environment settings
+│   │   ├── database.py              # Async engine (PostgreSQL/asyncpg + SQLite fallback)
+│   │   └── main.py                  # FastAPI entrypoint & lifespan
+│   ├── tests/                       # Self-contained automated test suites
+│   ├── .env.example                 # Backend environment template
+│   └── requirements.txt             # Python dependencies
 ├── frontend/
-│   ├── index.html                   # HTML5 template with dark theme
-│   ├── package.json                 # React, Vite, Tailwind CSS, Lucide icons
-│   ├── vite.config.js               # Vite configuration (port 5173)
-│   ├── tailwind.config.js           # Custom theme colors and dark mode
-│   └── src/
-│       ├── components/
-│       │   ├── Navbar.jsx           # Top navigation with status badge & theme toggle
-│       │   ├── SeverityBadge.jsx    # Styled severity badges (Critical, High, Medium, Low)
-│       │   ├── FindingCard.jsx      # Finding item with AI explanation, snippets & Verify Fix
-│       │   ├── DomainVerifyModal.jsx# Interactive domain ownership challenge modal
-│       │   └── ScanHistoryModal.jsx # Scan history drawer with 1-click purge
-│       ├── services/
-│       │   └── api.js               # Axios API client
-│       ├── App.jsx                  # Main dashboard (Scan -> Understand -> Fix -> Verify)
-│       ├── index.css                # Tailwind utility styles
-│       └── main.jsx                 # React root mount
-│
-└── README.md
+│   ├── src/
+│   │   ├── components/              # LandingPage, OwaspGuideView, AuthPage, PersonalizedPanel, LegalPage, etc.
+│   │   ├── data/                    # Plain-English catalog & OWASP guide content
+│   │   ├── lib/supabase.js          # Supabase client initialization
+│   │   ├── services/api.js          # Backend API client
+│   │   └── App.jsx                  # Main router & security guards
+│   ├── .env.example                 # Frontend environment template
+│   ├── vercel.json                  # Vercel SPA rewrite configuration
+│   └── package.json
+├── scripts/
+│   ├── supabase_setup.sql           # Supabase tables, RLS policies, profile trigger & email check RPC
+│   └── migrate_sqlite_to_postgres.py
+├── run_vajra.ps1                    # Windows 1-click launcher (auto-bootstraps venv & node_modules)
+├── run_vajra.bat                    # Windows batch wrapper
+├── docker-compose.yml               # Optional local PostgreSQL 16 container
+├── SUPABASE_SETUP.md                # Step-by-step Supabase OAuth & DB setup guide
+└── VAJRA_SCANS_GUIDE.md             # Plain-English reference of all 26 checks
 ```
 
 ---
 
-## 🗄️ Database Setup
+## Running Locally
 
-VAJRA supports both **PostgreSQL** (production & shared team collaboration) and **SQLite** (offline & local development) with zero code changes.
-
-### A. Local PostgreSQL via Docker Compose (Recommended for Teams)
-
-1. Start the PostgreSQL 16 container:
-   ```bash
-   docker compose up -d db
-   ```
-2. The database will automatically initialize on port `5432` with a persistent volume (`vajra_postgres_data`).
-3. Apply database migrations:
-   ```bash
-   cd backend
-   .\venv\Scripts\Activate.ps1
-   alembic upgrade head
-   ```
-
-### B. Shared Hosted PostgreSQL (Neon / Supabase)
-
-To connect all teammates to a shared cloud database:
-1. Create a PostgreSQL project on [Neon](https://neon.tech) or [Supabase](https://supabase.com).
-2. Copy your asyncpg connection string and ensure `ssl=require` (or `sslmode=require`) is appended:
-   ```env
-   DATABASE_URL=postgresql+asyncpg://<USER>:<PASSWORD>@<HOST>:5432/<DATABASE>?ssl=require
-   ```
-3. Paste this into your local `backend/.env` file.
-4. Run migrations to create or update tables on the shared database:
-   ```bash
-   cd backend
-   alembic upgrade head
-   ```
-
-### C. Switching Back to Local SQLite
-
-If Docker or PostgreSQL is not available, fall back to SQLite by setting `DATABASE_URL` in `backend/.env` (or via environment variable):
-```env
-DATABASE_URL=sqlite+aiosqlite:///./vajra.db
-```
-The application will automatically detect SQLite, apply WAL journal mode, and use SQLite dialect compatible schema.
-
-### D. How to Verify the Database Connection
-
-1. **Via Python / Backend Diagnostics:**
-   ```powershell
-   cd backend
-   .\venv\Scripts\python -c "import asyncio; from app.database import engine; from sqlalchemy import text; asyncio.run(engine.connect()); print('[+] Connection to database successful!')"
-   ```
-2. **Via Interactive API Docs:**
-   Launch the backend and visit `http://127.0.0.1:8000/docs`. The `/health` and `/api/history` endpoints verify live database connectivity.
-
-### E. Migrating Existing SQLite Data to PostgreSQL
-
-If you already have stored scans or verifications in `vajra.db` that you want to move to PostgreSQL:
-```powershell
-.\backend\venv\Scripts\python scripts/migrate_sqlite_to_postgres.py backend/vajra.db
-```
-This transfers all `DomainVerification`, `Scan`, and `Finding` rows and updates PostgreSQL serial sequence counters.
-
----
-
-## 🛠️ Alembic Database Migrations
-
-Alembic manages all schema revisions asynchronously:
-```bash
-cd backend
-
-# Apply all pending migrations:
-alembic upgrade head
-
-# Roll back the latest migration:
-alembic downgrade -1
-
-# Generate a new migration after modifying models:
-alembic revision --autogenerate -m "describe_changes"
-
-# Check current revision status:
-alembic current
-```
-
----
-
-## 🚀 Quickstart Guide
-
-### Option A: 1-Click Launch (Recommended for Windows)
-
-In the project root, simply double-click `run_vajra.bat` or run in PowerShell:
+### Option A: 1-Click Launch (Windows)
+Double-click `run_vajra.bat` or run in PowerShell:
 ```powershell
 .\run_vajra.ps1
 ```
-This automatically launches both the FastAPI backend (`http://127.0.0.1:8000`) and the Vite React frontend (`http://127.0.0.1:5173`) and opens your browser.
+This automatically creates `backend\venv`, copies `backend\.env`, installs `frontend\node_modules` if missing, runs database migrations, and starts both servers (`http://127.0.0.1:5173` and `http://127.0.0.1:8000`).
+
+### Option B: Manual Setup
+
+1. **Backend (FastAPI):**
+   ```powershell
+   cd backend
+   python -m venv venv
+   .\venv\Scripts\pip install -r requirements.txt
+   copy .env.example .env
+   .\venv\Scripts\python -m alembic upgrade head
+   .\venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+   ```
+
+2. **Frontend (React + Vite):**
+   ```powershell
+   cd frontend
+   npm install
+   copy .env.example .env
+   npm run dev
+   ```
 
 ---
 
-### Option B: Manual Step-by-Step Start
+## Running Automated Tests
 
-#### 1. Start the Backend API (FastAPI)
+All backend tests run against isolated test databases and self-contained local mock servers:
 
-```bash
-# In the project root:
-cd backend
+```powershell
+# Phase 1: Domain verification & 4 passive scanner modules
+.\backend\venv\Scripts\python.exe -u backend\tests\test_phase1.py
 
-# Activate Python virtual environment:
-# On Windows (PowerShell):
-.\venv\Scripts\Activate.ps1
-# On Linux/macOS:
-source venv/bin/activate
-
-# Launch the FastAPI development server:
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-The backend API is now running at **`http://127.0.0.1:8000`**.  
-Interactive Swagger API docs are available at **`http://127.0.0.1:8000/docs`**.
-
-### 2. Start the Frontend Dashboard (React + Vite)
-
-In a new terminal window:
-
-```bash
-cd frontend
-npm run dev
-```
-Open **`http://127.0.0.1:5173`** in your web browser.
-
----
-
-## 🧪 Running Automated Test Suites
-
-All tests run against self-contained mock vulnerable servers without external dependencies:
-
-```bash
-# 1. Test Backend Core Scanners & Domain Ownership Engine (Phase 1):
-.\backend\venv\Scripts\python -u backend\tests\test_phase1.py
-
-# 2. Test AI Grounded Remediation, Verify Fix Engine & History Purge (Phases 2 & 3):
-.\backend\venv\Scripts\python -u backend\tests\test_phase2_3.py
+# Phases 2 & 3: AI remediation, Verify Fix engine & soft-delete audit history
+.\backend\venv\Scripts\python.exe -u backend\tests\test_phase2_3.py
 ```
 
 ---
 
-## 🔒 Security & Ethical Guidelines
+## Security & Legal Notice
 
-- **Strictly Non-Destructive**: VAJRA only performs read-only, passive inspections of HTTP responses, cookies, and TLS handshakes. It contains **no** active exploitation payloads, fuzzing, or denial-of-service routines.
-- **Mandatory Ownership Verification**: Remote domains must complete a verification challenge before scanning is permitted.
-- **Privacy by Default**: Users retain full control over scan records with one-click permanent deletion from SQLite.
+- **Strictly Non-Destructive:** VAJRA only performs read-only passive inspections of public HTTP responses, cookies, and TLS handshakes.
+- **Authorized Testing Only:** Scanning third-party domains without explicit permission is prohibited under Sections 43 and 66 of the **Information Technology Act, 2000 (India)**.
+- **License / Rights:** © 2026 VAJRA. All rights reserved to **L. Penchala Prasad**, **P. Siva Rama Krishna**, and **N. Bala Sai Prakash**.
